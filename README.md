@@ -50,14 +50,18 @@ python server.py
 - Only the Umpire session can change the score. Audience sessions are read-only.
 - Back up `match_state.json` before replacing or resetting match data. Treat this file as private because it contains match and account-session metadata.
 
-## Deploy publicly with Render
+## Deploy publicly for free with Render
 
-This repository includes `render.yaml` for a Render Blueprint deployment.
+This project includes `render.yaml` for a Render Blueprint deployment using the free web-service plan.
 
-1. Create a GitHub repository and upload the project files.
-2. Keep `match_state.json` out of GitHub. It is excluded by `.gitignore` because it can contain private match data and password hashes.
-3. In Render, choose **New → Blueprint**, connect the GitHub repository, and deploy the `render.yaml` Blueprint.
-4. Render will create the web service and a persistent disk for match state. The persistent disk uses a paid Render instance.
-5. Open the `onrender.com` URL shown by Render and test microphone access over HTTPS.
+1. Create a GitHub account (if needed) and create a **public or private** repository for this project.
+2. Upload the project files to the repository. Include `render.yaml` and `.gitignore`.
+3. Do **not** upload `match_state.json`; it is excluded by `.gitignore` because it can contain private match data and password hashes.
+4. Sign in to Render, choose **New → Blueprint**, connect the GitHub repository, and deploy.
+5. Open the `onrender.com` URL shown by Render. Test creating a match and joining it from another browser/device.
 
-The app uses Python's standard library; no `requirements.txt` is needed. The Render disk keeps match state across normal restarts and deployments. Do not publish `match_state.json`, session cookies, or passwords in a public repository.
+### Important free-tier limitation
+
+The free Render service does not include a persistent disk. Match data is stored in the service's local filesystem and can be lost when the service restarts, is redeployed, or is otherwise recycled. Treat this free deployment as a college-project demo, not as reliable storage for important live matches. Download or otherwise back up match data before replacing the deployment if you need to preserve it. A persistent disk requires a paid Render plan.
+
+The service uses Python's standard library, so no `requirements.txt` is needed. HTTPS is provided by Render, which is suitable for browser microphone permissions. Microphone speech recognition support still depends on the browser; Chrome or Edge is recommended.

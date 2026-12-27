@@ -2,14 +2,7 @@ services:
   - type: web
     name: voice-cricket-scoreboard
     runtime: python
-    plan: 0.5c-512mb
+    plan: free
     buildCommand: "python --version"
     startCommand: "python server.py"
     healthCheckPath: /
-    envVars:
-      - key: STATE_FILE
-        value: /var/data/match_state.json
-    disk:
-      name: cricket-match-data
-      mountPath: /var/data
-      sizeGB: 1
