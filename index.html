@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Based Cricket Scoreboard — EDI1 Group 08, VIT Pune</title>
+  <meta name="description" content="Hands-free voice-based cricket scoreboard with Umpire & Audience modes, unique Match Code, and Password access." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="home-mode">
+  <!-- Sticky Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0" title="Go to Home">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" x2="12" y1="19" y2="22" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Voice Cricket Scoreboard</span>
+          <span class="brand-sub">EDI1 • Group 08 • VIT Pune</span>
+        </div>
+      </div>
+
+      <!-- Shown only while inside an active match -->
+      <div class="mode-switch match-only" role="group" aria-label="View mode">
+        <button type="button" class="mode-btn active" id="modeUmpireBtn" data-mode="umpire">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          <span>Umpire</span>
+        </button>
+        <button type="button" class="mode-btn" id="modeAudienceBtn" data-mode="audience">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Audience</span>
+        </button>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn umpire-only" id="openAudienceBtn" title="Add and manage live Audience members">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          <span class="hide-sm">Add Audience</span>
+          <span class="count-badge" id="audienceCountBadge">0</span>
+        </button>
+        <button class="icon-btn" id="themeToggle" title="Toggle Outdoor High-Contrast Mode" aria-label="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span class="hide-sm" id="themeLabel">Turf Mode</span>
+        </button>
+        <button class="btn btn-outline btn-sm umpire-only" id="openSetupBtn">Match Setup</button>
+        <button class="btn btn-ghost btn-sm match-only" id="leaveMatchBtn" title="Return to Homepage">← Home</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Live Feedback Toast Banner (Shared across Home & Match) -->
+    <div id="statusToast" class="status-toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- ==================== HOMEPAGE VIEW ==================== -->
+    <section id="homeView" class="home-view">
+      <div class="home-hero">
+        <span class="pill-cream">Hands-Free Live Scoring</span>
+        <h1>Voice Based Cricket Scoreboard</h1>
+        <p class="home-subtitle">
+          Start a match as the sole <strong>Umpire</strong> with a unique match code &amp; password, or join as <strong>Audience</strong> to watch live ball-by-ball updates in real time.
+        </p>
+      </div>
+
+      <div class="home-cards">
+        <!-- Option 1: Join as Umpire -->
+        <div class="home-card umpire-card">
+          <div class="home-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" x2="12" y1="19" y2="22" />
+            </svg>
+          </div>
+          <h2>Join as Umpire</h2>
+          <p class="home-card-desc">
+            Create a new match and generate a unique <strong>6-character Match Code</strong> &amp; password. Only the Umpire can score and manage the audience.
+          </p>
+
+          <div class="home-umpire-actions">
+            <button type="button" class="btn btn-cream btn-lg" id="homeStartUmpireBtn">
+              Create New Match
+            </button>
+            <button type="button" class="btn btn-outline btn-lg" id="homeRejoinUmpireBtn">
+              Rejoin with Code &amp; Password
+            </button>
+          </div>
+          <p class="home-note">Tip: Set an optional Umpire password when creating a match if you want to rejoin from another phone or laptop.</p>
+        </div>
+
+        <!-- Option 2: Join as Audience -->
+        <div class="home-card audience-card">
+          <div class="home-card-icon icon-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </div>
+          <h2>Join as Audience</h2>
+          <p class="home-card-desc">
+            Enter the match's unique <strong>Match Code</strong> and <strong>Password</strong> to watch the live read-only scoreboard sync automatically.
+          </p>
+
+          <form id="joinAudienceForm" class="home-join-form">
+            <label>
+              Your Name
+              <input type="text" id="joinAudName" required placeholder="e.g. Rahul Patil" autocomplete="name" />
+            </label>
+            <div class="form-row">
+              <label>
+                Match Code
+                <input type="text" id="joinAudCode" required maxlength="8" placeholder="e.g. K7M9QX" class="code-input" autocomplete="off" />
+              </label>
+              <label>
+                Match Password
+                <input type="password" id="joinAudPassword" placeholder="If required" autocomplete="off" />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-blue btn-lg">Join Live Scoreboard</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="home-features">
+        <div class="feat-pill">🔒 Unique 6-char match code</div>
+        <div class="feat-pill">🔑 Password-protected joining</div>
+        <div class="feat-pill">⚡ Live real-time SSE sync</div>
+        <div class="feat-pill">🎙️ Voice scoring + Undo stack</div>
+      </div>
+    </section>
+
+    <!-- ==================== MATCH SCOREBOARD VIEW ==================== -->
+    <section id="scoreboardView" class="match-view hidden">
+      <!-- Hero Scoreboard Card -->
+      <div class="scoreboard-card">
+        <div class="sb-header">
+          <div class="sb-teams">
+            <span class="team-badge active-team" id="sbBattingTeam">VIT Strikers</span>
+            <span class="vs-label">vs</span>
+            <span class="team-badge" id="sbBowlingTeam">DESH Royals</span>
+            <span class="innings-pill" id="sbInningsPill">1st Innings</span>
+          </div>
+          <div class="sb-state-wrap">
+            <button type="button" class="code-pill" id="copyCodePill" title="Click to copy unique Match Code">
+              CODE: <strong id="sbMatchCode">—</strong>
+            </button>
+            <span class="fsm-pill" id="sbFsmPill">
+              <span class="pulse-dot"></span>
+              <span id="sbFsmText">MATCH_LIVE</span>
+            </span>
+            <span class="latency-pill" id="sbLatencyPill" title="End-to-end NLP + FSM latency (Goal: < 1500 ms)">
+              Latency: <strong>— ms</strong>
+            </span>
+          </div>
+        </div>
+
+        <div id="sbTossLine" class="toss-line hidden"></div>
+        <div id="matchResultBanner" class="result-banner hidden"></div>
+        <div id="freeHitBanner" class="freehit-banner hidden">
+          ⚡ FREE HIT ACTIVE — Bowled, Caught, LBW &amp; Stumped are disabled by FSM. Only Run Out is valid.
+        </div>
+        <div id="inningsBreakBanner" class="innings-banner hidden">
+          <span id="inningsBreakMsg">Innings Break Complete! Ready for the chase.</span>
+          <button class="btn btn-cream btn-sm" id="startSecondInningsBtn">Start 2nd Innings</button>
+        </div>
+
+        <div class="sb-hero-grid">
+          <div class="sb-score-block">
+            <div class="big-score" id="sbMainScore">0 <span class="slash">/</span> 0</div>
+            <div class="sb-meta-row">
+              <div class="sb-metric">
+                <span class="metric-label">OVERS</span>
+                <span class="metric-val" id="sbOvers">0.0 <span class="metric-sub">/ 6</span></span>
+              </div>
+              <div class="sb-metric">
+                <span class="metric-label">CRR</span>
+                <span class="metric-val" id="sbCrr">0.00</span>
+              </div>
+              <div class="sb-metric">
+                <span class="metric-label">EXTRAS</span>
+                <span class="metric-val" id="sbExtras">0</span>
+              </div>
+              <div class="sb-metric" id="sbTargetBlock">
+                <span class="metric-label">REQUIRED</span>
+                <span class="metric-val" id="sbRequired">—</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sb-over-block">
+            <div class="over-header">
+              <span class="metric-label">THIS OVER</span>
+              <span class="over-sub" id="sbExtrasDetail">Wd 0 • Nb 0 • B 0 • Lb 0</span>
+            </div>
+            <div class="ball-timeline" id="sbBallTimeline">
+              <span class="empty-over">Waiting for first delivery…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audience Read-Only Notice (shown only in Audience Mode) -->
+      <div id="audienceBanner" class="card audience-banner hidden" role="status">
+        <div class="audience-info">
+          <span class="live-eye-badge"><span class="pulse-dot"></span> LIVE VIEW</span>
+          <div>
+            <strong id="audienceTitle">Audience Mode (Read-Only)</strong>
+            <p id="audienceDesc">Only the <strong>Umpire</strong> who started this match can update the scoreboard. Scores sync live.</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm hidden" id="switchToUmpireBtn">Switch to Umpire</button>
+        <span class="lock-pill hidden" id="audienceLockPill">🔒 Umpire Locked</span>
+      </div>
+
+      <!-- Voice Control Deck (Umpire Mode Only) -->
+      <div class="card voice-deck" id="voiceDeck">
+        <div class="voice-top-row">
+          <div class="mic-cluster">
+            <button id="micBtn" class="mic-btn" type="button" aria-label="Start or stop voice recognition">
+              <span class="mic-ring"></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" x2="12" y1="19" y2="22" />
+              </svg>
+            </button>
+            <div class="mic-info">
+              <div class="mic-status-row">
+                <strong id="micStatusTitle">Voice Ready</strong>
+                <div class="waveform" id="waveform" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <p class="mic-hint" id="micTranscript">Click the mic and say &ldquo;four runs&rdquo;, &ldquo;wide ball&rdquo;, &ldquo;no ball six&rdquo;, &ldquo;bowled&rdquo;, or &ldquo;undo&rdquo;.</p>
+            </div>
+          </div>
+
+          <div class="voice-toggles">
+            <select id="voiceLangSelect" class="lang-select" title="Voice recognition language">
+              <option value="en-IN">India (en-IN)</option>
+              <option value="en-US">US (en-US)</option>
+              <option value="en-GB">UK (en-GB)</option>
+            </select>
+            <label class="toggle-chip">
+              <input type="checkbox" id="soundToggle" checked />
+              <span>Sound Cues</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="ttsToggle" />
+              <span>Voice Readout</span>
+            </label>
+            <button class="btn btn-outline btn-sm" id="simulateBtn" title="Run a realistic turf cricket edge-case demo">
+              ▶ Auto Demo
+            </button>
+            <button class="btn btn-ghost btn-sm" id="resetMatchBtn" title="Reset current match">
+              Reset
+            </button>
+            <button class="btn btn-ghost btn-sm danger-text" id="endMatchBtn" title="End and delete this match">
+              End Match
+            </button>
+          </div>
+        </div>
+
+        <!-- Inline Voice Diagnostics Banner (shown only on mic/browser errors) -->
+        <div id="voiceDiagBox" class="voice-diag hidden" role="alert">
+          <div class="voice-diag-text">
+            <strong id="voiceDiagTitle">Voice issue</strong>
+            <span id="voiceDiagMsg"></span>
+          </div>
+          <div class="voice-diag-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="copyChromeUrlBtn">Copy Chrome URL</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="dismissVoiceDiagBtn">Dismiss</button>
+          </div>
+        </div>
+
+        <!-- Text Command Fallback -->
+        <form id="cmdForm" class="cmd-form">
+          <input
+            type="text"
+            id="cmdInput"
+            placeholder='Type a voice command (e.g. "single run", "no ball four", "caught", "new bowler Rahul", "undo")...'
+            autocomplete="off"
+          />
+          <button type="submit" class="btn btn-cream">Run Command</button>
+        </form>
+
+        <!-- Quick-Tap Commentary Buttons -->
+        <div class="quick-grid">
+          <button class="qbtn" data-cmd="dot ball">Dot</button>
+          <button class="qbtn" data-cmd="single run">1 Run</button>
+          <button class="qbtn" data-cmd="two runs">2 Runs</button>
+          <button class="qbtn" data-cmd="three runs">3 Runs</button>
+          <button class="qbtn qbtn-four" data-cmd="four runs">4</button>
+          <button class="qbtn qbtn-six" data-cmd="six">6</button>
+          <button class="qbtn qbtn-extra" data-cmd="wide ball">Wide</button>
+          <button class="qbtn qbtn-extra" data-cmd="no ball">No Ball</button>
+          <button class="qbtn qbtn-extra" data-cmd="leg bye one">Leg Bye</button>
+          <button class="qbtn qbtn-wicket" data-cmd="bowled">Bowled</button>
+          <button class="qbtn qbtn-wicket" data-cmd="caught">Caught</button>
+          <button class="qbtn qbtn-wicket" data-cmd="run out">Run Out</button>
+          <button class="qbtn qbtn-ctrl" data-cmd="swap strike">⇄ Strike</button>
+          <button class="qbtn qbtn-ctrl" data-cmd="undo">↶ Undo</button>
+        </div>
+      </div>
+
+      <!-- Lower Split: Players + Live Commentary Log -->
+      <div class="split-grid">
+        <div class="card">
+          <div class="card-head">
+            <h3>Active Batters &amp; Bowler</h3>
+            <div class="card-head-actions umpire-only">
+              <button type="button" class="btn btn-outline btn-sm" id="changeBatterBtn">+ Batter</button>
+              <button type="button" class="btn btn-outline btn-sm" id="changeBowlerBtn">+ Bowler</button>
+            </div>
+            <span class="hint-xs audience-only-inline" id="renameHint">Live stats</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="stat-table">
+              <thead>
+                <tr>
+                  <th>Batter</th>
+                  <th class="num">R</th>
+                  <th class="num">B</th>
+                  <th class="num">4s</th>
+                  <th class="num">6s</th>
+                  <th class="num">SR</th>
+                </tr>
+              </thead>
+              <tbody id="battersBody"></tbody>
+            </table>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="table-wrap">
+            <table class="stat-table">
+              <thead>
+                <tr>
+                  <th>Bowler</th>
+                  <th class="num">O</th>
+                  <th class="num">M</th>
+                  <th class="num">R</th>
+                  <th class="num">W</th>
+                  <th class="num">Econ</th>
+                </tr>
+              </thead>
+              <tbody id="bowlersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Live Commentary &amp; Event Log</h3>
+            <div class="mini-stats">
+              <span id="statCmds">0 cmds</span>
+              <span id="statUndos">0 undos</span>
+              <span id="statRej">0 rejected</span>
+            </div>
+          </div>
+          <div class="comm-log" id="commentaryLog">
+            <div class="empty-log">No deliveries recorded yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Match Records: Out Batters (FOW), Previous Overs, and 1st Innings Archive -->
+      <div class="card records-card mt-lg">
+        <div class="card-head">
+          <h3>Match Records</h3>
+          <div class="records-tabs" role="tablist" aria-label="Match record views">
+            <button type="button" class="rec-tab active" data-rectab="out">
+              Out Batters <span class="rec-count" id="outBattersCount">0</span>
+            </button>
+            <button type="button" class="rec-tab" data-rectab="overs">
+              Previous Overs <span class="rec-count" id="prevOversCount">0</span>
+            </button>
+            <button type="button" class="rec-tab hidden" id="inn1RecTabBtn" data-rectab="inn1">
+              1st Innings Card
+            </button>
+          </div>
+        </div>
+
+        <!-- Out Batters & Fall of Wickets -->
+        <div id="rec-out" class="rec-panel active">
+          <div id="fowStrip" class="fow-strip hidden"></div>
+          <div id="outBattersContainer">
+            <div class="empty-log">No wickets fallen yet in this innings.</div>
+          </div>
+        </div>
+
+        <!-- Previous Overs History -->
+        <div id="rec-overs" class="rec-panel">
+          <div id="prevOversContainer" class="prev-overs-list">
+            <div class="empty-log">Completed overs will be saved here automatically after every 6 legal balls.</div>
+          </div>
+        </div>
+
+        <!-- Archived 1st Innings Summary -->
+        <div id="rec-inn1" class="rec-panel">
+          <div id="inn1ArchiveContainer">
+            <div class="empty-log">The 1st innings full record will appear here once the 2nd innings begins.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Voice Based Cricket Scoreboard • EDI1 Group 08, Div F</span>
+      <span>DESH, Vishwakarma Institute of Technology, Pune • Nov 2026</span>
+    </div>
+  </footer>
+
+  <!-- Rejoin as Umpire Modal -->
+  <div id="rejoinUmpireModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rejoinTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="rejoinTitle">Rejoin Match as Umpire</h3>
+        <button class="modal-close" id="closeRejoinBtn" aria-label="Close">&times;</button>
+      </div>
+      <form id="rejoinUmpireForm" class="modal-body">
+        <p class="muted-sm">Enter the unique Match Code and your Umpire Password (only the Umpire who created the match can reclaim control).</p>
+        <label>
+          Match Code
+          <input type="text" id="rejoinCodeInput" required maxlength="8" placeholder="e.g. K7M9QX" class="code-input" autocomplete="off" />
+        </label>
+        <label>
+          Umpire Password
+          <input type="password" id="rejoinPasswordInput" required placeholder="Your Umpire password" autocomplete="off" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancelRejoinBtn">Cancel</button>
+          <button type="submit" class="btn btn-cream">Enter as Umpire</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Manage Audience Modal (Umpire Only) -->
+  <div id="audienceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="audModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="audModalTitle">Add &amp; Manage Audience</h3>
+          <span class="hint-xs" id="audModalSummary">0 added • 0 online now</span>
+        </div>
+        <button class="modal-close" id="closeAudienceBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="share-code-box">
+          <div>
+            <span class="metric-label">UNIQUE MATCH CODE</span>
+            <div class="share-code-val" id="modalMatchCode">—</div>
+            <span class="hint-xs" id="modalPwStatus">Password protected</span>
+          </div>
+          <div class="aud-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="copyCodeBtn">Copy Code</button>
+            <button type="button" class="btn btn-cream btn-sm" id="copyGeneralLinkBtn">Copy Invite Link</button>
+          </div>
+        </div>
+
+        <form id="addAudienceForm" class="aud-add-form">
+          <input type="text" id="audNameInput" required placeholder="Audience member name (e.g. Rahul Patil)" autocomplete="off" />
+          <input type="text" id="audContactInput" placeholder="Phone / Email (optional)" autocomplete="off" />
+          <button type="submit" class="btn btn-cream">Add</button>
+        </form>
+
+        <div class="aud-list" id="audienceListContainer">
+          <div class="empty-log">No audience members added yet. Share the Match Code &amp; Password or add someone above!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Restart Match Modal -->
+  <div id="setupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3 id="setupTitle">Create New Match (Umpire)</h3>
+        <button class="modal-close" id="closeSetupBtn" aria-label="Close">&times;</button>
+      </div>
+      <form id="setupForm" class="modal-body">
+        <div class="form-row">
+          <label>
+            Your Name (Umpire)
+            <input type="text" id="cfgUmpireName" required placeholder="e.g. Vedant" value="Vedant" />
+          </label>
+          <label>
+            Match Password (for Audience)
+            <div class="pw-row">
+              <input type="text" id="cfgMatchPassword" minlength="4" placeholder="Min 4 chars (or blank = open)" autocomplete="off" />
+              <button type="button" class="btn btn-outline btn-sm" id="genMatchPwBtn" title="Generate random password">Gen</button>
+            </div>
+          </label>
+        </div>
+        <label id="umpirePwField">
+          Umpire Password <span class="hint-xs">(optional — lets you rejoin as Umpire from another device; keep private!)</span>
+          <input type="password" id="cfgUmpirePassword" minlength="4" placeholder="Min 4 chars (leave blank for this browser only)" autocomplete="off" />
+        </label>
+        <div class="divider-tight"></div>
+        <div class="form-row">
+          <label>
+            Team A Name
+            <input type="text" id="cfgTeamA" required value="VIT Strikers" />
+          </label>
+          <label>
+            Team B Name
+            <input type="text" id="cfgTeamB" required value="DESH Royals" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            Team A Players <span class="hint-xs">(comma or newline)</span>
+            <textarea id="cfgSquadA" rows="2" placeholder="Viraj S., Vedant V., Vedant I., Vijay J., Soumya V.">Viraj S., Vedant V., Vedant I., Vijay J., Soumya V.</textarea>
+          </label>
+          <label>
+            Team B Players <span class="hint-xs">(comma or newline)</span>
+            <textarea id="cfgSquadB" rows="2" placeholder="Rahul P., Aarav K., Rohan M., Kabir S., Arjun D.">Rahul P., Aarav K., Rohan M., Kabir S., Arjun D.</textarea>
+          </label>
+        </div>
+
+        <!-- Coin Toss Section -->
+        <div class="toss-box">
+          <div class="toss-box-head">
+            <div class="toss-coin-wrap">
+              <div class="coin" id="tossCoin" aria-hidden="true">
+                <span class="coin-face">H</span>
+              </div>
+              <div>
+                <strong>Match Toss</strong>
+                <span class="hint-xs" id="tossResultLabel" style="display:block;">Flip the coin or choose the winner manually</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-cream btn-sm" id="flipCoinBtn">Flip Coin</button>
+          </div>
+          <div class="toss-controls">
+            <label>
+              Called By
+              <select id="tossCallerSelect"></select>
+            </label>
+            <label>
+              Call
+              <div class="seg-mini">
+                <button type="button" class="seg-btn active" data-toss-call="Heads">Heads</button>
+                <button type="button" class="seg-btn" data-toss-call="Tails">Tails</button>
+              </div>
+            </label>
+            <label>
+              Toss Winner
+              <select id="tossWinnerSelect"></select>
+            </label>
+            <label>
+              Decision
+              <div class="seg-mini">
+                <button type="button" class="seg-btn active" data-toss-dec="bat">Bat First</button>
+                <button type="button" class="seg-btn" data-toss-dec="bowl">Bowl First</button>
+              </div>
+            </label>
+          </div>
+          <div class="toss-summary-bar" id="tossSummaryBar"></div>
+        </div>
+        <div class="form-row">
+          <label>
+            Total Overs
+            <input type="number" id="cfgOvers" min="1" max="50" required value="6" />
+          </label>
+          <label>
+            Wickets per Innings
+            <input type="number" id="cfgWickets" min="1" max="10" required value="10" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            Opening Striker
+            <input type="text" id="cfgStriker" placeholder="Auto: 1st Team A player" />
+          </label>
+          <label>
+            Non-Striker
+            <input type="text" id="cfgNonStriker" placeholder="Auto: 2nd Team A player" />
+          </label>
+        </div>
+        <label>
+          Opening Bowler
+          <input type="text" id="cfgBowler" placeholder="Auto: 1st Team B player" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancelSetupBtn">Cancel</button>
+          <button type="submit" class="btn btn-cream" id="setupSubmitBtn">Create Match &amp; Get Code</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Select Next Batter Modal (Umpire prompt after wicket or manual change) -->
+  <div id="selectBatterModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="selBatTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="selBatTitle">Select Next Batter</h3>
+          <span class="hint-xs" id="selBatSub">Choose incoming batter from squad or enter a name</span>
+        </div>
+        <button class="modal-close" id="closeSelBatBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="player-pick-grid" id="batterPickGrid"></div>
+        <form id="customBatterForm" class="aud-add-form" style="grid-template-columns: 1fr auto;">
+          <input type="text" id="customBatterInput" required placeholder="Or type a custom batter name…" autocomplete="off" />
+          <button type="submit" class="btn btn-cream">Set Batter</button>
+        </form>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="skipSelBatBtn">Keep Current / Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Select Next Bowler Modal (Umpire prompt after over complete or manual change) -->
+  <div id="selectBowlerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="selBowlTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="selBowlTitle">Select Next Bowler</h3>
+          <span class="hint-xs" id="selBowlSub">Over completed — choose the bowler for the next over</span>
+        </div>
+        <button class="modal-close" id="closeSelBowlBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="player-pick-grid" id="bowlerPickGrid"></div>
+        <form id="customBowlerForm" class="aud-add-form" style="grid-template-columns: 1fr auto;">
+          <input type="text" id="customBowlerInput" required placeholder="Or type a custom bowler name…" autocomplete="off" />
+          <button type="submit" class="btn btn-cream">Set Bowler</button>
+        </form>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="skipSelBowlBtn">Keep Current / Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
