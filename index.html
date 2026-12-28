@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="home-mode">
+<body class="home-mode booting">
   <!-- Sticky Top Navigation -->
   <header class="topbar">
     <div class="container topbar-inner">
@@ -307,8 +307,14 @@
           <button class="qbtn qbtn-wicket" data-cmd="bowled">Bowled</button>
           <button class="qbtn qbtn-wicket" data-cmd="caught">Caught</button>
           <button class="qbtn qbtn-wicket" data-cmd="run out">Run Out</button>
-          <button class="qbtn qbtn-ctrl" data-cmd="swap strike">⇄ Strike</button>
-          <button class="qbtn qbtn-ctrl" data-cmd="undo">↶ Undo</button>
+          <button class="qbtn qbtn-ctrl" data-cmd="swap strike">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            <span>Strike</span>
+          </button>
+          <button class="qbtn qbtn-ctrl" data-cmd="undo">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+            <span>Undo</span>
+          </button>
         </div>
       </div>
 
@@ -644,6 +650,23 @@
         </form>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" id="skipSelBowlBtn">Keep Current / Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Confirmation Modal (replaces native confirm() dialogs) -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card modal-confirm">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Confirm Action</h3>
+        <button class="modal-close" id="closeConfirmBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-sm" id="confirmMessage" style="margin:0;">Are you sure?</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="confirmCancelBtn">Cancel</button>
+          <button type="button" class="btn btn-cream" id="confirmOkBtn">Confirm</button>
         </div>
       </div>
     </div>

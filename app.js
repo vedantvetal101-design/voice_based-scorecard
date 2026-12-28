@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const { CricketScoreEngine, formatOvers, calcRunRate, createDefaultState } = window.CricketEngine;
+  const { CricketScoreEngine, formatOvers, calcRunRate, createDefaultState, nameKey } = window.CricketEngine;
   const engine = new CricketScoreEngine();
 
   let recognition = null;
@@ -34,6 +34,41 @@
   let preferredView = "umpire"; // Umpire may toggle to "audience" to preview read-only view
 
   const $ = (id) => document.getElementById(id);
+  const DEFAULT_MIC_HINT = 'Click the mic and say "four runs", "wide ball", "no ball six", "bowled", or "undo".';
+
+  function showConfirm(title, message, okLabel = "Confirm", isDanger = false) {
+    return new Promise((resolve) => {
+      const modal = $("confirmModal");
+      const titleEl = $("confirmTitle");
+      const msgEl = $("confirmMessage");
+      const okBtn = $("confirmOkBtn");
+      const cancelBtn = $("confirmCancelBtn");
+      const closeBtn = $("closeConfirmBtn");
+
+      titleEl.textContent = title || "Confirm";
+      msgEl.textContent = message || "Are you sure?";
+      okBtn.textContent = okLabel;
+      okBtn.className = isDanger ? "btn btn-danger" : "btn btn-cream";
+      modal.classList.remove("hidden");
+
+      const cleanup = (result) => {
+        modal.classList.add("hidden");
+        okBtn.removeEventListener("click", onOk);
+        cancelBtn.removeEventListener("click", onCancel);
+        closeBtn.removeEventListener("click", onCancel);
+        modal.removeEventListener("click", onBackdrop);
+        resolve(result);
+      };
+      const onOk = () => cleanup(true);
+      const onCancel = () => cleanup(false);
+      const onBackdrop = (e) => { if (e.target === modal) cleanup(false); };
+
+      okBtn.addEventListener("click", onOk);
+      cancelBtn.addEventListener("click", onCancel);
+      closeBtn.addEventListener("click", onCancel);
+      modal.addEventListener("click", onBackdrop);
+    });
+  }
 
   function escapeHtml(str) {
     return String(str)
@@ -251,6 +286,8 @@
       }
     } catch (err) {
       showToast("Unable to reach server. Make sure server.py is running.", false);
+    } finally {
+      document.body.classList.remove("booting");
     }
   }
 
@@ -324,10 +361,10 @@
     const squad = getBattingSquad();
     const usedNames = new Set(
       s.batters
-        .filter((b) => b.out || b.balls > 0 || b.name === engine.getNonStriker()?.name)
-        .map((b) => b.name.toLowerCase())
+        .filter((b) => b.out || b.balls > 0 || nameKey(b.name) === nameKey(engine.getNonStriker()?.name))
+        .map((b) => nameKey(b.name))
     );
-    const available = squad.filter((name) => !usedNames.has(name.toLowerCase()));
+    const available = squad.filter((name) => !usedNames.has(nameKey(name)));
 
     $("selBatSub").textContent = subtitle || `Select next batter for ${s.battingTeam} (or type a custom name)`;
     const grid = $("batterPickGrid");
@@ -358,14 +395,14 @@
     if (!canEdit()) return;
     const s = engine.state;
     const squad = getBowlingSquad();
-    const prevBowlerName = (engine.getCurrentBowler()?.name || "").toLowerCase();
+    const prevBowlerKey = nameKey(engine.getCurrentBowler()?.name || "");
 
-    // Combine squad names + any custom bowlers already used
+    // Combine squad names + any custom bowlers already used (normalized so trailing periods never duplicate)
     const names = [];
     const seen = new Set();
     [...squad, ...s.bowlers.map((b) => b.name)].forEach((n) => {
       if (!n) return;
-      const k = n.toLowerCase();
+      const k = nameKey(n);
       if (!seen.has(k)) {
         seen.add(k);
         names.push(n);
@@ -377,8 +414,8 @@
     if (names.length > 0) {
       grid.innerHTML = names
         .map((name) => {
-          const bw = s.bowlers.find((b) => b.name.toLowerCase() === name.toLowerCase());
-          const isPrev = name.toLowerCase() === prevBowlerName && s.fsmState === "OVER_COMPLETE";
+          const bw = s.bowlers.find((b) => nameKey(b.name) === nameKey(name));
+          const isPrev = nameKey(name) === prevBowlerKey && s.fsmState === "OVER_COMPLETE";
           const statsLabel = bw
             ? `${formatOvers(bw.legalBalls)}-${bw.maidens}-${bw.runs}-${bw.wickets}${isPrev ? " • Just bowled" : ""}`
             : "0.0-0-0-0 • Fresh";
@@ -479,7 +516,13 @@
     else if (s.fsmState === "OVER_COMPLETE" || s.fsmState === "INNINGS_BREAK") pill.classList.add("warn");
     $("sbFsmText").textContent = s.fsmState;
 
-    $("freeHitBanner").classList.toggle("hidden", !s.freeHit || s.fsmState === "MATCH_OVER" || s.fsmState === "INNINGS_BREAK");
+    const freeHitActive = Boolean(s.freeHit && s.fsmState !== "MATCH_OVER" && s.fsmState !== "INNINGS_BREAK");
+    $("freeHitBanner").classList.toggle("hidden", !freeHitActive);
+    document.querySelectorAll('.qbtn[data-cmd="bowled"], .qbtn[data-cmd="caught"]').forEach((btn) => {
+      btn.classList.toggle("fsm-disabled", freeHitActive);
+      btn.setAttribute("aria-disabled", freeHitActive ? "true" : "false");
+      btn.title = freeHitActive ? "Disabled on Free Hit (only Run Out is valid)" : "";
+    });
     $("inningsBreakBanner").classList.toggle("hidden", s.fsmState !== "INNINGS_BREAK");
     const resBanner = $("matchResultBanner");
     if (s.fsmState === "MATCH_OVER" && s.matchResult) {
@@ -1189,7 +1232,11 @@
     const batFirst = (winnerName === teamA && tossState.decision === "bat") || (winnerName === teamB && tossState.decision === "bowl")
       ? teamA
       : teamB;
+    const bowlFirst = batFirst === teamA ? teamB : teamA;
     $("tossSummaryBar").textContent = `${winnerName} won the toss and elected to ${decLabel} • ${batFirst} bats first`;
+    $("cfgStriker").placeholder = `Auto: 1st ${batFirst} player`;
+    $("cfgNonStriker").placeholder = `Auto: 2nd ${batFirst} player`;
+    $("cfgBowler").placeholder = `Auto: 1st ${bowlFirst} player`;
   }
 
   function handleCoinFlip() {
@@ -1244,14 +1291,26 @@
     $("cfgMatchPassword").value = "";
     $("cfgUmpirePassword").value = "";
 
-    // Reset Toss UI
-    tossState = { call: "Heads", decision: "bat", flippedResult: null, flipping: false };
-    $("tossCoin").querySelector(".coin-face").textContent = "H";
-    $("tossResultLabel").textContent = "Flip the coin or choose the winner manually";
-    $("flipCoinBtn").textContent = "Flip Coin";
-    document.querySelectorAll("[data-toss-call]").forEach((b) => b.classList.toggle("active", b.dataset.tossCall === "Heads"));
-    document.querySelectorAll("[data-toss-dec]").forEach((b) => b.classList.toggle("active", b.dataset.tossDec === "bat"));
+    // Restore active toss state on Restart, or reset cleanly on Create
+    const savedToss = (isRestart && c.toss) ? c.toss : null;
+    const initCall = savedToss?.call || "Heads";
+    const initDec = savedToss?.decision || "bat";
+    tossState = { call: initCall, decision: initDec, flippedResult: savedToss?.result || null, flipping: false };
+    $("tossCoin").querySelector(".coin-face").textContent = savedToss?.result === "Tails" ? "T" : "H";
+    $("tossResultLabel").textContent = savedToss?.summary
+      ? `Current toss: ${savedToss.summary}`
+      : "Flip the coin or choose the winner manually";
+    $("flipCoinBtn").textContent = savedToss ? "Flip Again" : "Flip Coin";
+    document.querySelectorAll("[data-toss-call]").forEach((b) => b.classList.toggle("active", b.dataset.tossCall === initCall));
+    document.querySelectorAll("[data-toss-dec]").forEach((b) => b.classList.toggle("active", b.dataset.tossDec === initDec));
     syncTossSelectors();
+    if (savedToss) {
+      if (nameKey(savedToss.winner) === nameKey($("cfgTeamB").value)) $("tossWinnerSelect").value = "B";
+      else $("tossWinnerSelect").value = "A";
+      if (nameKey(savedToss.caller) === nameKey($("cfgTeamB").value)) $("tossCallerSelect").value = "B";
+      else $("tossCallerSelect").value = "A";
+      updateTossSummary();
+    }
 
     const pwRow = $("cfgMatchPassword").closest("label");
     pwRow.classList.toggle("hidden", isRestart);
@@ -1342,7 +1401,7 @@
       const msg = session.isUmpire
         ? "Return to Homepage? Your match stays live so you can rejoin using its Match Code & Umpire Password (or click End Match to close it)."
         : "Leave this match and return to the Homepage?";
-      if (!confirm(msg)) return;
+      if (!(await showConfirm("Return to Homepage?", msg, "Go Home"))) return;
       stopActiveInputs();
       closeEventStream();
       await fetch("/api/match/leave", { method: "POST", credentials: "same-origin" }).catch(() => {});
@@ -1451,17 +1510,25 @@
     });
     $("startSecondInningsBtn").addEventListener("click", () => executeCommand("next innings", "CTRL"));
     $("simulateBtn").addEventListener("click", runAutoDemo);
-    $("resetMatchBtn").addEventListener("click", () => {
+    $("resetMatchBtn").addEventListener("click", async () => {
       if (!canEdit()) return;
+      const confirmed = await showConfirm(
+        "Reset Match?",
+        `This clears all runs, wickets, overs, and commentary for match ${session.matchCode || ""}. Audience members will stay connected.`,
+        "Reset to 0 / 0",
+        true
+      );
+      if (!confirmed) return;
       stopActiveInputs();
       engine.resetMatch();
+      $("micTranscript").textContent = DEFAULT_MIC_HINT;
       showToast("Match reset to 0 / 0.", true);
       renderScoreboard();
       pushStateToServer();
     });
     $("endMatchBtn").addEventListener("click", async () => {
       if (!session.isUmpire) return;
-      if (!confirm(`End match ${session.matchCode}? This closes the scoreboard for all audience viewers.`)) return;
+      if (!(await showConfirm("End Match?", `End match ${session.matchCode}? This closes the scoreboard for all audience viewers.`, "End Match", true))) return;
       stopActiveInputs();
       closeEventStream();
       const resp = await fetch("/api/match/end", { method: "POST", credentials: "same-origin" });

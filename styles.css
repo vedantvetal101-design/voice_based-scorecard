@@ -2670,3 +2670,82 @@ body.audience-mode .audience-only-inline {
   animation: none !important;
   transition: height 0.08s ease;
 }
+
+
+/* ==================== Bug Fixes: Overflow, Booting, Free Hit & Confirm Modal ==================== */
+body.booting #homeView,
+body.booting #scoreboardView {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#homeView,
+#scoreboardView {
+  transition: opacity 0.16s ease;
+}
+
+.main-content {
+  scroll-margin-top: 84px;
+}
+
+.status-toast {
+  scroll-margin-top: 84px;
+}
+
+/* Fix grid/flex horizontal overflow in forms and modals */
+.form-row > *,
+.home-join-form label,
+.modal-body label,
+.toss-controls > *,
+.aud-add-form > * {
+  min-width: 0;
+}
+
+.home-join-form input,
+.modal-body input,
+.modal-body textarea,
+.modal-body select,
+.aud-add-form input,
+.cmd-form input,
+.pw-row {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.modal-body {
+  overflow-x: hidden;
+}
+
+.modal-confirm {
+  max-width: 420px;
+}
+
+.btn-danger {
+  background: var(--red);
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  opacity: 0.9;
+}
+
+/* Align icon + label cleanly inside quick control buttons */
+.qbtn-ctrl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+/* Visually indicate FSM-blocked wicket buttons during Free Hit */
+.qbtn.fsm-disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+/* Avoid sticky header clipping when scrolled */
+.home-hero {
+  scroll-margin-top: 84px;
+}

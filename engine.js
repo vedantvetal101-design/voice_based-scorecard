@@ -45,6 +45,21 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
+  function nameKey(name) {
+    return String(name || "").toLowerCase().replace(/\.+$/, "").trim();
+  }
+
+  function endDot(name) {
+    return String(name || "").trim().endsWith(".") ? "" : ".";
+  }
+
+  function cleanPlayerEntity(raw) {
+    const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
+    // Keep a single period after a 1-letter initial (e.g. "Rahul P.") while stripping trailing sentence dots
+    if (/\s[a-zA-Z]\.$/.test(cleaned)) return cleaned;
+    return cleaned.replace(/\.+$/, "").trim();
+  }
+
   function createDefaultState(config) {
     const cfg = Object.assign({
       teamA: "VIT Strikers",
@@ -190,7 +205,7 @@
       return Object.assign(base, {
         intent: "CONTROL",
         event: "NEW_BATTER",
-        entity_name: newBatMatch[1].trim().replace(/\.+$/, "").trim(),
+        entity_name: cleanPlayerEntity(newBatMatch[1]),
         is_legal: false,
         confidence: 0.94
       });
@@ -201,7 +216,7 @@
       return Object.assign(base, {
         intent: "CONTROL",
         event: "NEW_BOWLER",
-        entity_name: newBowlMatch[1].trim().replace(/\.+$/, "").trim(),
+        entity_name: cleanPlayerEntity(newBowlMatch[1]),
         is_legal: false,
         confidence: 0.93
       });
@@ -641,7 +656,7 @@
           badge: "IN2",
           badgeType: "meta",
           over: "0.0",
-          text: `2nd Innings started! ${s.battingTeam} need ${s.target} runs in ${s.config.totalOvers} overs.`,
+          text: `2nd Innings started! ${s.battingTeam} need ${s.target} runs in ${s.config.totalOvers} over${s.config.totalOvers === 1 ? "" : "s"}.`,
           event
         });
         return finish(true, `2nd Innings started. Target: ${s.target} runs.`, "over", `Second innings. Target is ${s.target}.`);
@@ -666,29 +681,38 @@
       // Handle NEW_BATTER
       if (event.event === "NEW_BATTER") {
         this.pushHistory();
+        const isPlaceholder = (b) => b && !b.out && b.balls === 0 && b.runs === 0 && /^Batter \d+$/.test(b.name);
         const curr = this.getCurrentBatter();
-        // If current striker is an unused placeholder created right after a wicket, rename in place
-        if (curr && !curr.out && curr.balls === 0 && curr.runs === 0 && /^Batter \d+$/.test(curr.name)) {
+        const nonStr = this.getNonStriker();
+        // Preserve the incoming slot even if end-of-over strike rotation moved the placeholder to non-striker
+        if (isPlaceholder(curr)) {
           curr.name = event.entity_name;
-        } else {
-          const nb = createEmptyBatter(event.entity_name);
-          s.batters.push(nb);
-          s.strikerIdx = s.batters.length - 1;
+          return finish(true, `New batter set on strike: ${curr.name}${endDot(curr.name)}`, "ok");
         }
-        return finish(true, `New batter set on strike: ${this.getCurrentBatter().name}.`, "ok");
+        if (isPlaceholder(nonStr)) {
+          nonStr.name = event.entity_name;
+          return finish(true, `New batter set at non-striker end: ${nonStr.name}${endDot(nonStr.name)}`, "ok");
+        }
+        const nb = createEmptyBatter(event.entity_name);
+        s.batters.push(nb);
+        s.strikerIdx = s.batters.length - 1;
+        return finish(true, `New batter set on strike: ${this.getCurrentBatter().name}${endDot(this.getCurrentBatter().name)}`, "ok");
       }
 
       // Handle NEW_BOWLER
       if (event.event === "NEW_BOWLER") {
         this.pushHistory();
-        const existingIdx = s.bowlers.findIndex((b) => b.name.toLowerCase() === event.entity_name.toLowerCase());
+        const targetKey = nameKey(event.entity_name);
+        const existingIdx = s.bowlers.findIndex((b) => nameKey(b.name) === targetKey);
         if (existingIdx >= 0) {
           s.currentBowlerIdx = existingIdx;
         } else {
-          s.bowlers.push(createEmptyBowler(event.entity_name));
+          const bowlSquad = s.innings === 1 ? (s.config.squadB || []) : (s.config.squadA || []);
+          const squadMatch = bowlSquad.find((n) => nameKey(n) === targetKey);
+          s.bowlers.push(createEmptyBowler(squadMatch || event.entity_name));
           s.currentBowlerIdx = s.bowlers.length - 1;
         }
-        return finish(true, `Bowler updated: ${this.getCurrentBowler().name}.`, "ok");
+        return finish(true, `Bowler updated: ${this.getCurrentBowler().name}${endDot(this.getCurrentBowler().name)}`, "ok");
       }
 
       // ===== FSM VALIDATION FOR SCORING EVENTS =====
@@ -799,13 +823,13 @@
           cue = "wicket";
           desc = `${striker.name} OUT (${event.wicket_type.replace("_", " ")})${event.runs_off_bat > 0 ? ` +${event.runs_off_bat} run(s)` : ""}.`;
         } else if (event.runs_off_bat === 0) {
-          desc = `Dot ball by ${bowler.name} to ${striker.name}.`;
+          desc = `Dot ball by ${bowler.name} to ${striker.name}${endDot(striker.name)}`;
         } else if (event.runs_off_bat === 4) {
           desc = `FOUR! ${striker.name} dispatches it to the boundary.`;
         } else if (event.runs_off_bat === 6) {
           desc = `SIX! Massive maximum by ${striker.name}.`;
         } else {
-          desc = `${event.runs_off_bat} run${event.runs_off_bat > 1 ? "s" : ""} scored by ${striker.name}.`;
+          desc = `${event.runs_off_bat} run${event.runs_off_bat > 1 ? "s" : ""} scored by ${striker.name}${endDot(striker.name)}`;
         }
 
         if (s.freeHit) s.freeHit = false;
@@ -944,6 +968,7 @@
     parseTranscript,
     formatOvers,
     calcRunRate,
-    createDefaultState
+    createDefaultState,
+    nameKey
   };
 })();
